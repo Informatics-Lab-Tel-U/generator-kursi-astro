@@ -4,7 +4,7 @@ import { PROJECTOR_CHANNEL_NAME } from './scheduleConfig';
 import { makeEmptySeats, formatTimeWithMs } from './utils';
 
 import SeatsTab from './SeatsTab';
-import NotesTab, { DEFAULT_NOTES, getInitialMiniLabel } from './NotesTab';
+import NotesTab, { DEFAULT_NOTES, DEFAULT_MINI_LABEL } from './NotesTab';
 import TiptapEditor from './TiptapEditor';
 import CountdownTab from './CountdownTab';
 import LeaderboardView from './LeaderboardView';
@@ -38,7 +38,7 @@ export default function ProjectorView() {
   const [now, setNow] = useState(new Date());
   const [racers, setRacers] = useState<Racer[]>(getStoredRacers);
   const [notes, setNotes] = useState<string>(DEFAULT_NOTES);
-  const [miniLabel, setMiniLabel] = useState<string>(getInitialMiniLabel);
+  const [miniLabel, setMiniLabel] = useState<string>(DEFAULT_MINI_LABEL);
   const [showMiniLabel, setShowMiniLabel] = useState<boolean>(false);
   const [projectorConfig, setProjectorConfig] = useState<ProjectorConfig>({
     showSeats: true,
@@ -158,7 +158,22 @@ export default function ProjectorView() {
 
     channel.postMessage({ type: 'REQUEST_SYNC' });
 
-    return () => channel.close();
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setSeats([]);
+      setDisabledSeats(new Set());
+      setNotes(DEFAULT_NOTES);
+      setMiniLabel(DEFAULT_MINI_LABEL);
+      setShowMiniLabel(false);
+      channel.postMessage({ type: 'REQUEST_SYNC' });
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      channel.close();
+    };
   }, []);
 
   const totalCols = Math.ceil(seats.length / 10);

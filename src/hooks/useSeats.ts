@@ -18,6 +18,22 @@ function getCaslabTotalSeats(allocation: CaslabRoomAllocation | null): number {
     return Math.ceil(raw / 10) * 10;
 }
 
+function createSeatVersion(
+    matkul: string,
+    kelas: string,
+    seats: SeatData[],
+    disabledSeats: Set<number>
+): SeatVersion {
+    return {
+        id: Math.random().toString(36).substring(2, 11),
+        timestamp: Date.now(),
+        seats,
+        matkul,
+        kelas,
+        disabledSeats: Array.from(disabledSeats),
+    };
+}
+
 function getRequiredTotalSeats(studentsCount: number, disabledSeats: Set<number>) {
     if (studentsCount === 0) return 50;
     let c = 10;
@@ -60,17 +76,7 @@ export function useSeats(
     
     useEffect(() => {
         try {
-            const saved = localStorage.getItem("kursi_versions");
-            if (saved) {
-                const parsed: SeatVersion[] = JSON.parse(saved);
-                const now = Date.now();
-                // Simpan riwayat hingga 24 jam terakhir (1 hari kerja praktikum)
-                const valid = parsed.filter((v) => now - v.timestamp < 24 * 60 * 60 * 1000);
-                setVersions(valid);
-                if (valid.length !== parsed.length) {
-                    localStorage.setItem("kursi_versions", JSON.stringify(valid));
-                }
-            }
+            localStorage.removeItem("kursi_versions");
         } catch (_) {}
     }, []);
 
@@ -129,23 +135,12 @@ export function useSeats(
         }
         setSeats(newSeats);
 
-        // Catat versi awal pertama kali saat kelas dimuat jika belum ada riwayat untuk kelas ini
-        const newVersion: SeatVersion = {
-            id: Math.random().toString(36).substring(2, 11),
-            timestamp: Date.now(),
-            seats: newSeats,
-            matkul,
-            kelas,
-            disabledSeats: Array.from(disabledSeats),
-        };
+        // Catat versi awal pertama kali saat kelas dimuat jika belum ada riwayat pada sesi ini
+        const newVersion = createSeatVersion(matkul, kelas, newSeats, disabledSeats);
         setVersions((prev) => {
             const hasExisting = prev.some((v) => v.matkul === matkul && v.kelas === kelas);
             if (hasExisting) return prev;
-            const next = [newVersion, ...prev].slice(0, 20);
-            try {
-                localStorage.setItem("kursi_versions", JSON.stringify(next));
-            } catch (_) {}
-            return next;
+            return [newVersion, ...prev].slice(0, 20);
         });
     }, [eligibleStudents, matkul, kelas, isCaslab, caslabAllocation]); 
 
@@ -169,21 +164,8 @@ export function useSeats(
 
             setSeats(newSeats);
 
-            const newVersion: SeatVersion = {
-                id: Math.random().toString(36).substring(2, 11),
-                timestamp: Date.now(),
-                seats: newSeats,
-                matkul,
-                kelas,
-                disabledSeats: Array.from(disabledSeats),
-            };
-            setVersions((prev) => {
-                const next = [newVersion, ...prev].slice(0, 20);
-                try {
-                    localStorage.setItem("kursi_versions", JSON.stringify(next));
-                } catch (_) {}
-                return next;
-            });
+            const newVersion = createSeatVersion(matkul, kelas, newSeats, disabledSeats);
+            setVersions((prev) => [newVersion, ...prev].slice(0, 20));
         }, 500);
     }, [eligibleStudents, disabledSeats, matkul, kelas, isCaslab, onRefreshCaslab]);
 
@@ -197,9 +179,6 @@ export function useSeats(
 
     const clearVersions = useCallback(() => {
         setVersions([]);
-        try {
-            localStorage.removeItem("kursi_versions");
-        } catch (_) {}
     }, []);
 
     const handleReset = useCallback(() => {

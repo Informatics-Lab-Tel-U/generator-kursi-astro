@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toPng } from "html-to-image";
 import "./KursiGenerator.css";
@@ -18,7 +18,7 @@ import { useRacersGlobal } from "../hooks/useRacersGlobal";
 
 import Sidebar from "./Sidebar";
 import SeatsTab from "./SeatsTab";
-import NotesTab, { DEFAULT_NOTES, getInitialMiniLabel } from "./NotesTab";
+import NotesTab, { DEFAULT_NOTES, DEFAULT_MINI_LABEL } from "./NotesTab";
 import CountdownTab from "./CountdownTab";
 import LeaderboardTab from "./LeaderboardTab";
 import OthersTab from "./OthersTab";
@@ -44,11 +44,7 @@ function KursiGeneratorInner() {
     const [showSidebar, setShowSidebar] = useState(true);
     const [countdownMode, setCountdownMode] = useState<"simple" | "advanced">("simple");
     const [notes, setNotes] = useState(DEFAULT_NOTES);
-    const [miniLabel, setMiniLabelState] = useState<string>(getInitialMiniLabel);
-    const setMiniLabel = (val: string) => {
-        setMiniLabelState(val);
-        try { localStorage.setItem("asprak_mini_label", val); } catch {}
-    };
+    const [miniLabel, setMiniLabel] = useState<string>(DEFAULT_MINI_LABEL);
     const [showMiniLabel, setShowMiniLabel] = useState<boolean>(false);
     const { racers, setRacers } = useRacersGlobal();
     const [timer, setTimer] = useState<TimerState>(() => {
@@ -95,6 +91,27 @@ function KursiGeneratorInner() {
         onSaveRoomSeats: saveCaslabRoomSeats,
         onRefreshCaslab: () => { void refetchCaslab(); },
     });
+
+    useEffect(() => {
+        // Bersihkan sisa cache non-incognito lama agar setiap buka browser baru selalu mulai bersih.
+        try {
+            localStorage.removeItem("asprak_mini_label");
+            localStorage.removeItem("kursi_versions");
+        } catch {}
+
+        const handlePageShow = (event: PageTransitionEvent) => {
+            if (!event.persisted) return;
+            setMatkul("");
+            setKelas("");
+            setNotes(DEFAULT_NOTES);
+            setMiniLabel(DEFAULT_MINI_LABEL);
+            setShowMiniLabel(false);
+            clearVersions();
+        };
+
+        window.addEventListener("pageshow", handlePageShow);
+        return () => window.removeEventListener("pageshow", handlePageShow);
+    }, [clearVersions]);
 
     const handleRestoreVersion = useCallback(
         (v: SeatVersion) => {
