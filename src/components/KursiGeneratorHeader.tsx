@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { TabId, ProjectorConfig, TimerState } from "./types";
 
 import {
@@ -20,6 +20,7 @@ import { Badge } from "./ui/badge";
 import { Checkbox } from "./ui/checkbox";
 import { Label } from "./ui/label";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
+import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "./ui/popover";
 
 interface KursiGeneratorHeaderProps {
     matkul: string;
@@ -40,6 +41,7 @@ interface KursiGeneratorHeaderProps {
     activeBlockLabel?: string;
     onSaveImage?: () => void;
     isSavingImage?: boolean;
+    hasSavedPhoto?: boolean;
 }
 
 const TAB_CONFIG: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -69,7 +71,27 @@ export default function KursiGeneratorHeader({
     activeBlockLabel,
     onSaveImage,
     isSavingImage,
+    hasSavedPhoto = false,
 }: KursiGeneratorHeaderProps) {
+    const [showSavePrompt, setShowSavePrompt] = useState(false);
+
+    useEffect(() => {
+        if (hasSavedPhoto || isSavingImage) {
+            setShowSavePrompt(false);
+        }
+    }, [hasSavedPhoto, isSavingImage]);
+
+    useEffect(() => {
+        if (!showSavePrompt) return;
+        const timer = window.setTimeout(() => setShowSavePrompt(false), 4500);
+        return () => window.clearTimeout(timer);
+    }, [showSavePrompt]);
+
+    const savePromptMessage = !matkul || !kelas
+        ? "Pilih mata kuliah, kelas, lalu simpan foto kursi dulu."
+        : assignedCount === 0
+        ? "Generate kursi dan simpan foto dulu sebelum tampilkan proyektor."
+        : "Simpan foto kursi dulu sebelum menampilkan proyektor.";
 
 
     return (
@@ -154,46 +176,79 @@ export default function KursiGeneratorHeader({
                         ))}
                     </div>
                     {onSaveImage && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="default"
-                            className="gap-1.5"
-                            onClick={onSaveImage}
-                            disabled={isSavingImage || !matkul || !kelas || assignedCount === 0}
-                            aria-label="Simpan susunan kursi"
-                            title={
-                                !matkul || !kelas
-                                    ? "Pilih mata kuliah dan kelas terlebih dahulu"
-                                    : assignedCount === 0
-                                    ? "Generate kursi terlebih dahulu sebelum menyimpan foto"
-                                    : `Simpan susunan kursi (${matkul} - ${kelas})`
-                            }
+                        <Popover
+                            open={showSavePrompt}
+                            onOpenChange={(open, details) => {
+                                if (details.reason === "trigger-press") return;
+                                setShowSavePrompt(open);
+                            }}
                         >
-                            {isSavingImage ? (
-                                <>
-                                    <LuLoader className="size-4 animate-spin" />
-                                    <span>Menyimpan...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <LuCamera className="size-4" />
-                                    <span>Simpan Kursi</span>
-                                </>
-                            )}
-                        </Button>
+                            <PopoverTrigger
+                                nativeButton={false}
+                                render={<div className="inline-flex" />}
+                            >
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="default"
+                                    className={`gap-1.5 transition-shadow ${
+                                        showSavePrompt ? "ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""
+                                    }`}
+                                    onClick={onSaveImage}
+                                    disabled={isSavingImage || !matkul || !kelas || assignedCount === 0}
+                                    aria-label="Simpan susunan kursi"
+                                    title={
+                                        !matkul || !kelas
+                                            ? "Pilih mata kuliah dan kelas terlebih dahulu"
+                                            : assignedCount === 0
+                                            ? "Generate kursi terlebih dahulu sebelum menyimpan foto"
+                                            : `Simpan susunan kursi (${matkul} - ${kelas})`
+                                    }
+                                >
+                                    {isSavingImage ? (
+                                        <>
+                                            <LuLoader className="size-4 animate-spin" />
+                                            <span>Menyimpan...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <LuCamera className="size-4" />
+                                            <span>Simpan Kursi</span>
+                                        </>
+                                    )}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent side="bottom" align="center" sideOffset={10} className="w-64 p-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 border-t border-l border-border bg-popover"
+                                />
+                                <PopoverDescription className="text-xs text-popover-foreground text-center leading-relaxed">
+                                    {savePromptMessage}
+                                </PopoverDescription>
+                            </PopoverContent>
+                        </Popover>
                     )}
                     <Button
                         variant="default"
                         size="default"
                         className="gap-1.5"
-                        onClick={() =>
+                        title={
+                            hasSavedPhoto
+                                ? "Buka jendela proyektor"
+                                : "Simpan foto kursi terlebih dahulu sebelum menampilkan proyektor"
+                        }
+                        onClick={() => {
+                            if (!hasSavedPhoto) {
+                                setShowSavePrompt(true);
+                                return;
+                            }
                             window.open(
                                 "/projector",
                                 "ProjectorWindow",
                                 "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes"
-                            )
-                        }
+                            );
+                        }}
                     >
                         <LuMonitor className="size-4" />
                         <span>Tampilkan Window Proyektor</span>

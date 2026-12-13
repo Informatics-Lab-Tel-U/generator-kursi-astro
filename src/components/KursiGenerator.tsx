@@ -133,6 +133,11 @@ function KursiGeneratorInner() {
 
     const seatLayoutRef = useRef<HTMLDivElement>(null);
     const [isSavingImage, setIsSavingImage] = useState(false);
+    const [hasSavedPhoto, setHasSavedPhoto] = useState(false);
+
+    useEffect(() => {
+        setHasSavedPhoto(false);
+    }, [matkul, kelas, seats, disabledSeats]);
 
     const handleSaveImage = async () => {
         if (!matkul || !kelas || assignedCount === 0) return;
@@ -187,6 +192,7 @@ function KursiGeneratorInner() {
             link.download = filename;
             link.href = dataUrl;
             link.click();
+            setHasSavedPhoto(true);
         } catch (err) {
             console.error("Gagal menyimpan foto generator kursi:", err);
         } finally {
@@ -255,6 +261,7 @@ function KursiGeneratorInner() {
                     activeBlockLabel={activeBlock?.label}
                     onSaveImage={handleSaveImage}
                     isSavingImage={isSavingImage}
+                    hasSavedPhoto={hasSavedPhoto}
                 />
 
                 {activeTab === "seats" && (
