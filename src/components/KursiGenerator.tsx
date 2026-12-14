@@ -10,6 +10,7 @@ import { Badge } from "./ui/badge";
 
 import { useTheme } from "../hooks/useTheme";
 import { useMonitoring } from "../hooks/useMonitoring";
+import { useSeatingSync } from "../hooks/useSeatingSync";
 import { useStudentData } from "../hooks/useStudentData";
 import { useSeats } from "../hooks/useSeats";
 import { useProjectorSync } from "../hooks/useProjectorSync";
@@ -90,6 +91,14 @@ function KursiGeneratorInner() {
         seatingMode: caslabSeatingMode,
         onSaveRoomSeats: saveCaslabRoomSeats,
         onRefreshCaslab: () => { void refetchCaslab(); },
+    });
+
+    useSeatingSync({
+        labId,
+        matkul: displayMatkul,
+        kelas: displayKelas,
+        isCaslab,
+        seats,
     });
 
     useEffect(() => {
