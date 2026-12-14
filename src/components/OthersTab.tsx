@@ -53,7 +53,7 @@ export default function OthersTab({
             <span>Riwayat Generate Kursi</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Mencatat hingga 20 versi generate terakhir selama sesi ini (otomatis terhapus saat halaman atau browser ditutup).
+            Mencatat hingga 20 riwayat generate &amp; capture terakhir secara lokal di browser (tetap tersimpan meskipun halaman di-refresh hingga dihapus).
           </p>
         </div>
         {clearVersions && versions.length > 0 && (

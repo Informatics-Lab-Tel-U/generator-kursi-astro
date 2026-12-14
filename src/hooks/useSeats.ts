@@ -18,6 +18,29 @@ function getCaslabTotalSeats(allocation: CaslabRoomAllocation | null): number {
     return Math.ceil(raw / 10) * 10;
 }
 
+const KURSI_VERSIONS_STORAGE_KEY = "kursi_versions";
+
+function loadStoredVersions(): SeatVersion[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const raw = localStorage.getItem(KURSI_VERSIONS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveStoredVersions(versions: SeatVersion[]) {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(KURSI_VERSIONS_STORAGE_KEY, JSON.stringify(versions));
+    } catch {
+        // Ignore storage quota or private-mode errors
+    }
+}
+
 function createSeatVersion(
     matkul: string,
     kelas: string,
@@ -66,19 +89,15 @@ export function useSeats(
     const [disabledSeats, setDisabledSeats] = useState<Set<number>>(new Set([1, 2]));
     const [dragSourceSeat, setDragSourceSeat] = useState<number | null>(null);
     const [dragOverSeat, setDragOverSeat] = useState<number | null>(null);
-    const [versions, setVersions] = useState<SeatVersion[]>([]);
+    const [versions, setVersions] = useState<SeatVersion[]>(() => loadStoredVersions());
     const skipNextShuffleRef = useRef<boolean>(false);
 
-    
     const seatsRef = useRef<SeatData[]>(seats);
     useEffect(() => { seatsRef.current = seats; }, [seats]);
 
-    
     useEffect(() => {
-        try {
-            localStorage.removeItem("kursi_versions");
-        } catch (_) {}
-    }, []);
+        saveStoredVersions(versions);
+    }, [versions]);
 
     
     useEffect(() => {
@@ -110,6 +129,9 @@ export function useSeats(
         }
 
         if (!matkul || !kelas || eligibleStudents.length === 0) {
+            if (skipNextShuffleRef.current) {
+                return;
+            }
             setSeats((prev) => {
                 const isAlreadyDefaultEmpty =
                     prev.length === 50 && prev.every((s) => s.student === null);
@@ -168,6 +190,20 @@ export function useSeats(
             setVersions((prev) => [newVersion, ...prev].slice(0, 20));
         }, 500);
     }, [eligibleStudents, disabledSeats, matkul, kelas, isCaslab, onRefreshCaslab]);
+
+    const recordVersion = useCallback(
+        (overrideMatkul?: string, overrideKelas?: string) => {
+            const targetMatkul = overrideMatkul ?? matkul;
+            const targetKelas = overrideKelas ?? kelas;
+            const currentSeats = seatsRef.current;
+            if (!targetMatkul || !targetKelas || currentSeats.every((s) => s.student === null)) {
+                return;
+            }
+            const newVersion = createSeatVersion(targetMatkul, targetKelas, currentSeats, disabledSeats);
+            setVersions((prev) => [newVersion, ...prev].slice(0, 20));
+        },
+        [matkul, kelas, disabledSeats]
+    );
 
     const restoreVersion = useCallback((version: SeatVersion) => {
         skipNextShuffleRef.current = true;
@@ -274,6 +310,7 @@ export function useSeats(
         currentTotalSeats,
         handleGenerate,
         handleReset,
+        recordVersion,
         restoreVersion,
         clearVersions,
         toggleDisabledSeat,

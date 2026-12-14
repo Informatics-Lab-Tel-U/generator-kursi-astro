@@ -176,58 +176,69 @@ export default function KursiGeneratorHeader({
                         ))}
                     </div>
                     {onSaveImage && (
-                        <Popover
-                            open={showSavePrompt}
-                            onOpenChange={(open, details) => {
-                                if (details.reason === "trigger-press") return;
-                                setShowSavePrompt(open);
-                            }}
-                        >
-                            <PopoverTrigger
-                                nativeButton={false}
-                                render={<div className="inline-flex" />}
-                            >
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="default"
-                                    className={`gap-1.5 transition-shadow ${
-                                        showSavePrompt ? "ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""
-                                    }`}
-                                    onClick={onSaveImage}
-                                    disabled={isSavingImage || !matkul || !kelas || assignedCount === 0}
-                                    aria-label="Simpan susunan kursi"
-                                    title={
-                                        !matkul || !kelas
-                                            ? "Pilih mata kuliah dan kelas terlebih dahulu"
-                                            : assignedCount === 0
-                                            ? "Generate kursi terlebih dahulu sebelum menyimpan foto"
-                                            : `Simpan susunan kursi (${matkul} - ${kelas})`
-                                    }
-                                >
-                                    {isSavingImage ? (
-                                        <>
-                                            <LuLoader className="size-4 animate-spin" />
-                                            <span>Menyimpan...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <LuCamera className="size-4" />
-                                            <span>Simpan Kursi</span>
-                                        </>
-                                    )}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent side="bottom" align="center" sideOffset={10} className="w-64 p-3">
-                                <span
+                        <>
+                            {showSavePrompt && (
+                                <div
                                     aria-hidden="true"
-                                    className="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 border-t border-l border-border bg-popover"
+                                    onClick={() => setShowSavePrompt(false)}
+                                    className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[1px]"
                                 />
-                                <PopoverDescription className="text-xs text-popover-foreground text-center leading-relaxed">
-                                    {savePromptMessage}
-                                </PopoverDescription>
-                            </PopoverContent>
-                        </Popover>
+                            )}
+                            <Popover
+                                open={showSavePrompt}
+                                onOpenChange={(open, details) => {
+                                    if (details.reason === "trigger-press") return;
+                                    setShowSavePrompt(open);
+                                }}
+                            >
+                                <PopoverTrigger
+                                    nativeButton={false}
+                                    render={<div className={`inline-flex ${showSavePrompt ? "relative z-50" : ""}`} />}
+                                >
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="default"
+                                        className={`gap-1.5 transition-shadow ${
+                                            showSavePrompt
+                                                ? "bg-background ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg"
+                                                : ""
+                                        }`}
+                                        onClick={onSaveImage}
+                                        disabled={isSavingImage || !matkul || !kelas || assignedCount === 0}
+                                        aria-label="Simpan susunan kursi"
+                                        title={
+                                            !matkul || !kelas
+                                                ? "Pilih mata kuliah dan kelas terlebih dahulu"
+                                                : assignedCount === 0
+                                                ? "Generate kursi terlebih dahulu sebelum menyimpan foto"
+                                                : `Simpan susunan kursi (${matkul} - ${kelas})`
+                                        }
+                                    >
+                                        {isSavingImage ? (
+                                            <>
+                                                <LuLoader className="size-4 animate-spin" />
+                                                <span>Menyimpan...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <LuCamera className="size-4" />
+                                                <span>Simpan Kursi</span>
+                                            </>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent side="bottom" align="center" sideOffset={12} className="w-72 p-3.5 shadow-xl border border-border">
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute -top-1.5 left-1/2 -translate-x-1/2 size-3 rotate-45 border-t border-l border-border bg-popover"
+                                    />
+                                    <PopoverDescription className="text-sm font-medium text-popover-foreground text-center leading-relaxed">
+                                        {savePromptMessage}
+                                    </PopoverDescription>
+                                </PopoverContent>
+                            </Popover>
+                        </>
                     )}
                     <Button
                         variant="default"

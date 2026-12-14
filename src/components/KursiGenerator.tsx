@@ -82,7 +82,7 @@ function KursiGeneratorInner() {
     const {
         columns, disabledSeats, dragSourceSeat, dragOverSeat,
         versions, assignedCount, activeSeatCount,
-        handleGenerate, handleReset, restoreVersion, clearVersions, toggleDisabledSeat,
+        handleGenerate, handleReset, recordVersion, restoreVersion, clearVersions, toggleDisabledSeat,
         handleDragStart, handleDragOver, handleDragLeave, handleDrop, handleDragEnd,
         seats,
     } = useSeats(eligibleStudents, matkul, kelas, isLoading, {
@@ -102,10 +102,8 @@ function KursiGeneratorInner() {
     });
 
     useEffect(() => {
-        // Bersihkan sisa cache non-incognito lama agar setiap buka browser baru selalu mulai bersih.
         try {
             localStorage.removeItem("asprak_mini_label");
-            localStorage.removeItem("kursi_versions");
         } catch {}
 
         const handlePageShow = (event: PageTransitionEvent) => {
@@ -115,12 +113,21 @@ function KursiGeneratorInner() {
             setNotes(DEFAULT_NOTES);
             setMiniLabel(DEFAULT_MINI_LABEL);
             setShowMiniLabel(false);
-            clearVersions();
         };
 
         window.addEventListener("pageshow", handlePageShow);
         return () => window.removeEventListener("pageshow", handlePageShow);
-    }, [clearVersions]);
+    }, []);
+
+    useEffect(() => {
+        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+
+        window.addEventListener("beforeunload", handleBeforeUnload);
+        return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    }, []);
 
     const handleRestoreVersion = useCallback(
         (v: SeatVersion) => {
@@ -201,6 +208,7 @@ function KursiGeneratorInner() {
             link.download = filename;
             link.href = dataUrl;
             link.click();
+            recordVersion(displayMatkul, displayKelas);
             setHasSavedPhoto(true);
         } catch (err) {
             console.error("Gagal menyimpan foto generator kursi:", err);
